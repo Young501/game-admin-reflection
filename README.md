@@ -2,51 +2,48 @@
 
 During my engineering internship at Untapped Talent, I worked on Game Admin, the staff application behind several of the company’s games. The company keeps its commercial source code private. This reflection covers my work on publishing research to player lobbies and making card and content-pack management behave consistently across games.
 
-[Engineering tickets](TICKETS.md)
+**Player-facing counterpart:** [Detective Games](https://github.com/Young501/detective-games-reflection) · [Engineering work log](TICKETS.md) — [GAMEADM-01](TICKETS.md#gameadm-01), [GAMEADM-04](TICKETS.md#gameadm-04), [GAMEADM-05](TICKETS.md#gameadm-05), [GAMEADM-07](TICKETS.md#gameadm-07).
 
-## My Contributions
+## My role
 
-- Built the staff research-management workflow, including validation, optional artwork and draft and published states.
-- Updated organisation pack selection and extended game-specific card management, including an image upload component.
-- Added pack display and filtering in the Trait Detective card editor and reused the eligible pack when opening a creation form.
-- Corrected cross-game creation by matching both the game and the stored card category. Added an expansion-pack update path and made unavailable creation states explicit.
+I built the staff research-management workflow, including validation, optional artwork and publication states. I contributed organisation pack selection, image upload and game-specific card tooling; I also corrected default pack selection, filtering and compatibility across different game editors.
 
-## Overview
+**Stack:** React, React Router, TypeScript, Firebase, Zod and Vite.
 
-Game Admin was a staff application for managing resources and content across several game experiences. My contributions covered research publication, organisation pack selection and tooling for game-specific cards and images.
-
-## Business Challenge
-
-The team needed a staff workflow for publishing player-facing links and maintaining cards across distinct games. When editors moved between games, available pack options needed to reflect the new context.
-
-## Tech Stack
-
-React, React Router, TypeScript, Firebase, Zod and Vite.
-
-## System Architecture
+## Design decisions
 
 ```mermaid
-flowchart LR
-    E[Staff editor] --> R[Research manager] --> F[Research records and artwork]
-    F --> L[Player lobby reads published items]
-    E --> C[Game-specific card editor] --> P[Cards, packs and images]
+flowchart TD
+    E[Staff editor] --> R[Research manager]
+    R --> D[(Draft or published records)]
+    D -->|Published for game| L[Player lobby]
+    E --> C[Card editor]
+    C --> M[Map editor category]
+    M --> F[Filter by game and category]
+    F --> P[Eligible content packs]
+    C --> I[Image and card record]
 ```
 
-## Engineering Decisions
+### Separate publication from player consumption
 
-I put publishing into the staff application and kept player access in the relevant game. Research entries carried a game and a publication state. The card tools reused common interaction patterns while preserving the categories and pack choices required by each game.
+A staff member must be able to review a draft before it becomes visible. I put editing and publishing in the staff application while the player lobby consumes the published records. This gives the business a distinct content lifecycle instead of coupling edits directly to the player experience.
 
-## Technical Challenges
+### Reuse the editor, not the assumptions
 
-Updating several editors made shared components useful and exposed assumptions about which game or pack was selected. I corrected the affected creation and filtering paths and used an explicit disabled state for creation options outside the available feature set.
+A content pack groups game-specific cards. A category identifier in one editor did not always match the stored category used for pack compatibility. I corrected the mapping before filtering and kept both the game and card category in eligibility. Otherwise an empty picker could incorrectly suggest that a pack does not exist, or expose choices belonging to another game.
 
-## Outcomes
+Shared interactions reduced duplicated UI work, but the differences between games needed to remain explicit. I also made unsupported creation states visible rather than presenting a control that could not perform its action.
 
-**Merged.** Staff could maintain and publish research entries, and the Trait Detective lobby integrated published resources.
+### Keep list filters and totals independent
 
-**Implemented.** Authored changes cover card filtering, default pack selection, cross-game category matching and expansion-pack editing. Rollout of the individual editor changes is unverified.
+The card list and its global count answer different questions. The count once inherited the selected pack filter, so the page displayed a filtered count under its overall-total label. I separated the count query from the list filter. The editor also needed to preserve an existing card’s saved pack while using an eligible default when creating a new card.
+
+## Outcome
+
+The research publishing work and related player lobby integration are recorded as merged. Card and pack improvements are implementation work; production rollout is not asserted.
 
 ## Reflection
 
-- **Codify what each editor can list and create.** I would use two games with overlapping categories to check that eligible packs match both the game and the stored category. A second test would verify that filtering changes the list and its pagination while the global total and an existing card’s saved pack stay intact.
-- **Specify failure handling across records and images.** A title edit should keep the current image. If an upload succeeds but the record write fails, the orphan should be identifiable for cleanup. I would test these failure points and retryable deletion, then verify that only eligible published entries reach the player lobby.
+If the game catalogue grew, I would move compatibility rules into a small, explicit domain mapping shared by the relevant editors rather than letting each screen translate categories independently. I would keep game-specific differences visible instead of trying to build a generic editor that hides all product rules.
+
+I would also treat image upload and record persistence as separate operations with a defined failure and cleanup strategy. The important design question is what happens when one succeeds and the other fails. The approach would need to preserve existing artwork during edits and distinguish unfinished uploads from media still referenced by a record.
