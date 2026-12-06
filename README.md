@@ -1,10 +1,6 @@
-# Game Admin
+# Game Admin — Engineering Reflection
 
-Untapped Talent · Commercial Engineering Case Study
-
-> **Confidentiality**
->
-> This is a commercial engineering case study. The original commercial source code, game assets, internal content and organisation data are private.
+During my engineering internship at Untapped Talent, I worked on Game Admin, the staff application behind several of the company’s games. The company keeps its commercial source code private. This reflection covers my work on publishing research to player lobbies and making card and content-pack management behave consistently across games.
 
 [Engineering tickets](TICKETS.md)
 
